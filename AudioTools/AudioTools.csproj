@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Library</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<!-- Top-level *.py files for CSnakes source generator + copy to output -->
+	<ItemGroup>
+		<AdditionalFiles Include="Python\*.py" SourceItemType="Python" />
+	</ItemGroup>
+	<ItemGroup>
+		<Content Include="Python\*.py">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Include="Python\requirements.txt">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
+	<!-- Remove infer/tools/configs .py files from implicit None items (CSnakes picks them up from @(None)) -->
+	<ItemGroup>
+		<None Remove="Python\infer\**\*" />
+		<None Remove="Python\tools\**\*" />
+		<None Remove="Python\configs\**\*" />
+	</ItemGroup>
+
+	<!-- Copy infer/tools/configs to output after build -->
+	<Target Name="CopyPythonBundle" AfterTargets="PostBuildEvent">
+		<ItemGroup>
+			<_PyInfer Include="$(MSBuildProjectDirectory)\Python\infer\**\*" />
+			<_PyTools Include="$(MSBuildProjectDirectory)\Python\tools\**\*" />
+			<_PyConfig Include="$(MSBuildProjectDirectory)\Python\configs\**\*" />
+		</ItemGroup>
+		<Copy SourceFiles="@(_PyInfer)" DestinationFiles="@(_PyInfer -> '$(OutDir)Python\infer\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+		<Copy SourceFiles="@(_PyTools)" DestinationFiles="@(_PyTools -> '$(OutDir)Python\tools\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+		<Copy SourceFiles="@(_PyConfig)" DestinationFiles="@(_PyConfig -> '$(OutDir)Python\configs\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+	</Target>
+
+	<ItemGroup>
+		<PackageReference Include="CSnakes.Runtime" Version="2.*-*" />
+		<PackageReference Include="python" Version="3.12.4" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.8" />
+	</ItemGroup>
+
+</Project>

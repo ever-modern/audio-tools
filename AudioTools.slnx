@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AudioTools.Console/AudioTools.Console.csproj" Id="e0bdf096-5779-4313-ba64-a15aaba9b352" />
+  <Project Path="AudioTools/AudioTools.csproj" />
+</Solution>
