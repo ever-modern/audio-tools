@@ -11,3 +11,4 @@ faiss-cpu
 av
 ffmpeg-python
 fairseq
+praat-parselmouth

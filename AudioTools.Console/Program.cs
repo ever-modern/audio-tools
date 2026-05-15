@@ -11,14 +11,28 @@ builder.Services.AddPythonModules().AddLogging(opt => opt.AddConsole()).AddSingl
 var app = builder.Build();
 
 var storageRoot = AudioWorker.Configuration.Default.StorageRoot;
-await WeightManager.EnsureWeightsAsync(storageRoot, progress: new Progress<string>(Console.WriteLine));
+await WeightManager.EnsureWeightsAsync(
+    storageRoot,
+    progress: new Progress<string>(Console.WriteLine)
+);
 
 var audioWorker = app.Services.GetRequiredService<AudioWorker>();
 
-const string sampleVocals = @"C:\Users\evermodern\Documents\tacksad_samples_vocals";
-var wavFiles = Directory.GetFiles(sampleVocals, "*.wav", SearchOption.AllDirectories).Take(1).ToList();
+const string sampleVocalsDirectory = @"C:\Users\evermodern\Documents\tacksad_samples_vocals";
 
-var logs = await audioWorker.TrainRvcAsync(wavFiles, "Slava_csharp", default).ToArrayAsync();
+const string originalVoice =
+    @"C:\Users\evermodern\Downloads\vocal_Наутилус Помпилиус - Скованные одной цепью.wav_10.wav";
+
+const string slavasVoiceModelName = "Slava_csharp";
+
+var wavFiles = Directory
+    .GetFiles(sampleVocalsDirectory, "*.wav", SearchOption.AllDirectories)
+    .ToList();
+
+var logs = await audioWorker
+    .RunInferenceAsync(originalVoice, slavasVoiceModelName, default)
+    .ToArrayAsync();
+
 var result = logs.LastOrDefault();
 Console.WriteLine($"Done: {result}");
 

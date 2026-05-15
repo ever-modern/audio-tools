@@ -104,10 +104,10 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
     }
 
     public async IAsyncEnumerable<string> RunInferenceAsync(
-        string inputWav,
-        string outputWav,
+        string inputWav,        
+        string modelName,
         [EnumeratorCancellation] CancellationToken cancellationToken,
-        string modelName = "Slava",
+        string? outputWav = null,
         int f0Key = 0,
         string f0Method = "harvest",
         double indexRate = 0.66,
@@ -115,6 +115,8 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
     )
     {
         var module = pythonEnvironment.RvcInference();
+
+        outputWav ??= Path.ChangeExtension(inputWav, $"_revoiced_by_{modelName}.wav");
 
         var resolvedOutputWav = ResolveOutputWavPath(inputWav, outputWav);
         var resolvedModelName = string.IsNullOrWhiteSpace(modelName) ? Config.InferenceModel : modelName;
