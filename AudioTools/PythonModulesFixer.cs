@@ -92,6 +92,38 @@ static class PythonModulesFixer
                 ),
             ]
         ),
+        new(
+            Path.Join("Python", ".venv", "Lib", "site-packages", "hydra", "conf", "__init__.py"),
+            [
+                (
+                    "override_dirname: OverrideDirname = OverrideDirname()",
+                    "override_dirname: OverrideDirname = field(default_factory=OverrideDirname)"
+                ),
+                (
+                    "config: JobConfig = JobConfig()",
+                    "config: JobConfig = field(default_factory=JobConfig)"
+                ),
+                ("run: RunDir = RunDir()", "run: RunDir = field(default_factory=RunDir)"),
+                (
+                    "sweep: SweepDir = SweepDir()",
+                    "sweep: SweepDir = field(default_factory=SweepDir)"
+                ),
+                ("help: HelpConf = HelpConf()", "help: HelpConf = field(default_factory=HelpConf)"),
+                (
+                    "hydra_help: HydraHelpConf = HydraHelpConf()",
+                    "hydra_help: HydraHelpConf = field(default_factory=HydraHelpConf)"
+                ),
+                (
+                    "overrides: OverridesConf = OverridesConf()",
+                    "overrides: OverridesConf = field(default_factory=OverridesConf)"
+                ),
+                ("job: JobConf = JobConf()", "job: JobConf = field(default_factory=JobConf)"),
+                (
+                    "runtime: RuntimeConf = RuntimeConf()",
+                    "runtime: RuntimeConf = field(default_factory=RuntimeConf)"
+                ),
+            ]
+        ),
     ];
 
     internal static void FixPythonLibs()
