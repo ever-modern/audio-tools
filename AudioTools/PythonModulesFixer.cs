@@ -13,16 +13,9 @@ static class PythonModulesFixer
 
     static readonly IReadOnlyList<PythonFileFixEntry> _fixes =
     [
+        // Paths are relative to the .venv/Lib/site-packages directory
         new(
-            Path.Join(
-                "Python",
-                ".venv",
-                "Lib",
-                "site-packages",
-                "fairseq",
-                "dataclass",
-                "configs.py"
-            ),
+            Path.Join("fairseq", "dataclass", "configs.py"),
             [
                 (
                     "common: CommonConfig = CommonConfig()",
@@ -71,16 +64,7 @@ static class PythonModulesFixer
             ]
         ),
         new(
-            Path.Join(
-                "Python",
-                ".venv",
-                "Lib",
-                "site-packages",
-                "fairseq",
-                "models",
-                "transformer",
-                "transformer_config.py"
-            ),
+            Path.Join("fairseq", "models", "transformer", "transformer_config.py"),
             [
                 (
                     "encoder: EncDecBaseConfig = EncDecBaseConfig()",
@@ -93,8 +77,9 @@ static class PythonModulesFixer
             ]
         ),
         new(
-            Path.Join("Python", ".venv", "Lib", "site-packages", "hydra", "conf", "__init__.py"),
+            Path.Join("hydra", "conf", "__init__.py"),
             [
+                // Mutable instance defaults → field(default_factory=...)
                 (
                     "override_dirname: OverrideDirname = OverrideDirname()",
                     "override_dirname: OverrideDirname = field(default_factory=OverrideDirname)"
@@ -122,20 +107,52 @@ static class PythonModulesFixer
                     "runtime: RuntimeConf = RuntimeConf()",
                     "runtime: RuntimeConf = field(default_factory=RuntimeConf)"
                 ),
+                // MISSING → sensible defaults
+                ("app_name: str = MISSING", "app_name: str = \"\""),
+                ("header: str = MISSING", "header: str = \"\""),
+                ("footer: str = MISSING", "footer: str = \"\""),
+                ("template: str = MISSING", "template: str = \"\""),
+                ("hydra_help: str = MISSING", "hydra_help: str = \"\""),
+                ("template: str = MISSING", "template: str = \"\""),
+                ("dir: str = MISSING", "dir: str = \"\""),
+                ("dir: str = MISSING", "dir: str = \"\""),
+                ("subdir: str = MISSING", "subdir: str = \"\""),
+                ("name: str = MISSING", "name: str = \"\""),
+                ("override_dirname: str = MISSING", "override_dirname: str = \"\""),
+                ("id: str = MISSING", "id: str = \"\""),
+                ("num: int = MISSING", "num: int = 0"),
+                ("config_name: Optional[str] = MISSING", "config_name: Optional[str] = None"),
+                ("version: str = MISSING", "version: str = \"\""),
+                ("cwd: str = MISSING", "cwd: str = \"\""),
+                ("hydra_logging: Any = MISSING", "hydra_logging: Any = None"),
+                ("job_logging: Any = MISSING", "job_logging: Any = None"),
+                ("sweeper: Any = MISSING", "sweeper: Any = None"),
+                ("launcher: Any = MISSING", "launcher: Any = None"),
             ]
         ),
     ];
 
     internal static void FixPythonLibs()
     {
-        const string fixesFileName = "python_module_fixes";
+        var baseDir = AppContext.BaseDirectory;
+        var fixesFileName = Path.Combine(baseDir, "python_module_fixes");
+
+        // Find the .venv site-packages directory by walking up from the executable
+        var sitePackagesDir = LocateSitePackages(baseDir);
+        if (sitePackagesDir == null)
+            return; // Can't find .venv, skip fixing
 
         var lastUpdateDate = File.Exists(fixesFileName)
             ? new FileInfo(fixesFileName).LastWriteTimeUtc
             : DateTime.MaxValue;
 
-        foreach (var (file, lineFixes) in _fixes)
+        foreach (var (relativeFile, lineFixes) in _fixes)
         {
+            var file = Path.Combine(sitePackagesDir, relativeFile);
+
+            if (!File.Exists(file))
+                continue;
+
             bool anyChanges = false;
             var lastWriteTime = File.GetLastWriteTimeUtc(file);
 
@@ -162,5 +179,25 @@ static class PythonModulesFixer
         }
 
         File.WriteAllText(fixesFileName, "");
+    }
+
+    private static string? LocateSitePackages(string startDir)
+    {
+        // Walk up from startDir, looking for .venv/Lib/site-packages
+        var dir = new DirectoryInfo(startDir);
+        while (dir != null)
+        {
+            var candidate = Path.Combine(dir.FullName, ".venv", "Lib", "site-packages");
+            if (Directory.Exists(candidate))
+                return candidate;
+
+            // Also check Python/.venv/Lib/site-packages
+            candidate = Path.Combine(dir.FullName, "Python", ".venv", "Lib", "site-packages");
+            if (Directory.Exists(candidate))
+                return candidate;
+
+            dir = dir.Parent;
+        }
+        return null;
     }
 }
