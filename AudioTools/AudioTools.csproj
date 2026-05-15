@@ -17,11 +17,15 @@
 		<Content Include="Python\requirements.txt">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
+		<Content Include="fairseq_src\**">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
 	</ItemGroup>
 
 	<!-- Remove infer/tools/configs .py files from implicit None items (CSnakes picks them up from @(None)) -->
 	<ItemGroup>
 		<None Remove="Python\fairseq_fixed\**\*" />
+		<None Remove="fairseq_src\**\*" />
 		<None Remove="Python\infer\**\*" />
 		<None Remove="Python\tools\**\*" />
 		<None Remove="Python\configs\**\*" />
@@ -42,7 +46,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="CSnakes.Runtime" Version="2.*-*" />
-		<PackageReference Include="python" Version="3.12.4" />
+		<PackageReference Include="python" Version="3.13.13" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.8" />
 	</ItemGroup>
 

@@ -21,10 +21,16 @@
 			<_PyInfer Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\infer\**\*" />
 			<_PyTools Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\tools\**\*" />
 			<_PyConfig Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\configs\**\*" />
+			<_PyReq Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\requirements.txt" />
+			<_PyAssets Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\assets\**\*" Condition="Exists('$(MSBuildProjectDirectory)\..\AudioTools\Python\assets')" />
+			<_PyWheel Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\fairseq-*.whl" />
 		</ItemGroup>
 		<Copy SourceFiles="@(_PyInfer)" DestinationFiles="@(_PyInfer -> '$(OutDir)Python\infer\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
 		<Copy SourceFiles="@(_PyTools)" DestinationFiles="@(_PyTools -> '$(OutDir)Python\tools\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
 		<Copy SourceFiles="@(_PyConfig)" DestinationFiles="@(_PyConfig -> '$(OutDir)Python\configs\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+		<Copy SourceFiles="@(_PyReq)" DestinationFolder="$(OutDir)Python\" SkipUnchangedFiles="false" />
+		<Copy SourceFiles="@(_PyAssets)" DestinationFiles="@(_PyAssets -> '$(OutDir)Python\assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+		<Copy SourceFiles="@(_PyWheel)" DestinationFolder="$(OutDir)Python\" SkipUnchangedFiles="false" />
 	</Target>
 
 </Project>

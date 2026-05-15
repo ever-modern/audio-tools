@@ -1,4 +1,7 @@
 <Solution>
   <Project Path="AudioTools.Console/AudioTools.Console.csproj" Id="e0bdf096-5779-4313-ba64-a15aaba9b352" />
+  <Project Path="AudioTools.Scripts/AudioTools.Scripts.pyproj" Type="888888a0-9f3d-457c-b088-3a5042f75d52" Id="616abe36-20ef-4958-8ba4-6a7fc01f5a87">
+    <Build Project="false" />
+  </Project>
   <Project Path="AudioTools/AudioTools.csproj" />
 </Solution>

@@ -1,0 +1,40 @@
+{
+  "_comment": "AudioTools.Scripts configuration",
+
+  "storage_root": "C:\\rvc",
+
+  "paths": {
+    "weight_root":       "assets/weights",
+    "index_root":        "logs",
+    "outside_index_root":"assets/indices",
+    "rmvpe_root":        "assets/rmvpe",
+    "hubert_root":       "assets/hubert",
+    "weight_uvr5_root":  "assets/uvr5_weights",
+    "logs_dir":          "logs",
+    "mute_dir":          "logs/mute"
+  },
+
+  "defaults": {
+    "sample_rate":          40000,
+    "ffmpeg_path":          "ffmpeg",
+    "python_executable":    "python",
+    "voice_separator_model":"HP2_all_vocals",
+    "inference_model":      "Slava_csharp",
+    "inference_f0_method":  "harvest",
+    "inference_index_rate": 0.66,
+    "train_version":        "v1",
+    "train_epochs":         100,
+    "train_batch_size":     4,
+    "train_f0":             1,
+    "preprocess_per":       3.7,
+    "filter_radius":        3,
+    "rms_mix_rate":         1.0,
+    "protect":              0.33,
+    "slice_db":             null
+  },
+
+  "runtime": {
+    "_comment_allow_cpu": "false = raise if CUDA not available, true = fall back to CPU",
+    "allow_cpu":          false
+  }
+}

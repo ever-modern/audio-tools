@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AudioTools;
 
 public static class PythonInjecter
-{    
+{
     public static IServiceCollection AddPythonModules(
         this IServiceCollection services,
         string pythonFilesRelativePath = "Python"
@@ -18,11 +18,10 @@ public static class PythonInjecter
         services
             .WithPython()
             .WithHome(basePythonPath)
-            .FromNuGet("3.12.4")
+            .FromNuGet("3.13.13")
             .WithPipInstaller()
             .WithVirtualEnvironment(Path.Combine(basePythonPath, ".venv"));
 
         return services;
     }
-
 }

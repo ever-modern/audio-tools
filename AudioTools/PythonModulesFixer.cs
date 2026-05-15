@@ -77,6 +77,15 @@ static class PythonModulesFixer
             ]
         ),
         new(
+            Path.Join("torch", "__init__.py"),
+            [
+                (
+                    "            os.add_dll_directory(dll_path)\n",
+                    "            try:\n                os.add_dll_directory(dll_path)\n            except OSError:\n                pass\n"
+                ),
+            ]
+        ),
+        new(
             Path.Join("hydra", "conf", "__init__.py"),
             [
                 // Mutable instance defaults → field(default_factory=...)
@@ -158,22 +167,26 @@ static class PythonModulesFixer
 
             if (lastWriteTime < lastUpdateDate)
             {
-                var lines = File.ReadAllLines(file);
-                for (int i = 0; i < lines.Length; i++)
+                var text = File.ReadAllText(file);
+                // Normalize to LF for consistent matching
+                var normalized = text.ReplaceLineEndings("\n");
+                foreach (var (badText, correctText) in lineFixes)
                 {
-                    foreach (var (badLine, correctLine) in lineFixes)
+                    if (normalized.Contains(badText, StringComparison.Ordinal))
                     {
-                        if (lines[i].Contains(badLine))
-                        {
-                            lines[i] = lines[i].Replace(badLine, correctLine);
-                            anyChanges = true;
-                        }
+                        normalized = normalized.Replace(badText, correctText, StringComparison.Ordinal);
+                        anyChanges = true;
                     }
+                }
+                if (anyChanges)
+                {
+                    // Restore original line endings
+                    text = normalized.ReplaceLineEndings();
                 }
 
                 if (anyChanges)
                 {
-                    File.WriteAllLines(file, lines);
+                    File.WriteAllText(file, text);
                 }
             }
         }

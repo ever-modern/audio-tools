@@ -3,6 +3,12 @@ rvc_inference.py — CSnakes-compatible wrapper for RVC inference.
 """
 import os
 import sys
+
+# RTX 5070 Ti (Blackwell sm_120) not yet supported by PyTorch CUDA builds
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
+
+
 import threading
 import torch
 
