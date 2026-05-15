@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>Library</OutputType>
@@ -21,6 +21,7 @@
 
 	<!-- Remove infer/tools/configs .py files from implicit None items (CSnakes picks them up from @(None)) -->
 	<ItemGroup>
+		<None Remove="Python\fairseq_fixed\**\*" />
 		<None Remove="Python\infer\**\*" />
 		<None Remove="Python\tools\**\*" />
 		<None Remove="Python\configs\**\*" />
@@ -37,6 +38,7 @@
 		<Copy SourceFiles="@(_PyTools)" DestinationFiles="@(_PyTools -> '$(OutDir)Python\tools\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 		<Copy SourceFiles="@(_PyConfig)" DestinationFiles="@(_PyConfig -> '$(OutDir)Python\configs\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 	</Target>
+	
 
 	<ItemGroup>
 		<PackageReference Include="CSnakes.Runtime" Version="2.*-*" />
