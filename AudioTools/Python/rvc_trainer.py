@@ -20,6 +20,27 @@ _thread: threading.Thread | None = None
 _error: str = ""
 
 
+def _generate_mute_files(mute_dir: str, srk: str, feat_dim: int = 256) -> None:
+    """Generate silence/padding files needed by the training data loader."""
+    import numpy as np
+    from scipy.io import wavfile
+
+    mute_wav = os.path.join(mute_dir, "0_gt_wavs", f"mute{srk}.wav")
+    if not os.path.isfile(mute_wav):
+        os.makedirs(os.path.dirname(mute_wav), exist_ok=True)
+        wavfile.write(mute_wav, 16000, np.zeros(16000, dtype=np.int16))
+
+    for subdir, ext in [
+        (f"3_feature{feat_dim}", ".npy"),
+        ("2a_f0", ".wav.npy"),
+        ("2b-f0nsf", ".wav.npy"),
+    ]:
+        path = os.path.join(mute_dir, subdir, f"mute{ext}")
+        if not os.path.isfile(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            np.save(path, np.zeros((1, 256), dtype=np.float32))
+
+
 def _run_python(storage_root: str, python_executable: str, script: str, *args: str) -> None:
     python_dir = os.path.dirname(os.path.abspath(__file__))
     script_path = os.path.join(python_dir, script)
@@ -92,30 +113,48 @@ def train_rvc(
         "True",
     )
 
-    gt_dir = os.path.join(log_dir, "0_gt_wavs")
+    # Generate mute files for training data loader
+    mute_dir = os.path.join(storage_root, "logs", "mute")
+    srk = f"{sample_rate // 1000}k"
     feat_dim = 768 if "v2" in version else 256
+    _generate_mute_files(mute_dir, srk, feat_dim)
+
+    # Build filelist for embedding training tool (pipe-separated paths)
+    gt_dir = os.path.join(log_dir, "0_gt_wavs")
     feat_dir = os.path.join(log_dir, f"3_feature{feat_dim}")
     f0_dir = os.path.join(log_dir, "2a_f0")
     f0nsf_dir = os.path.join(log_dir, "2b-f0nsf")
-    mute_dir = os.path.join(storage_root, "logs", "mute")
 
     names = list(
         set(f.replace(".wav", "") for f in os.listdir(gt_dir) if f.endswith(".wav"))
         & set(f.replace(".npy", "") for f in os.listdir(feat_dir) if f.endswith(".npy"))
     )
 
-    srk = f"{sample_rate // 1000}k"
-    lines = [
-        f"{gt_dir}/{n}.wav|{feat_dir}/{n}.npy|{f0_dir}/{n}.wav.npy|{f0nsf_dir}/{n}.wav.npy|0"
-        for n in names
-    ]
-    lines += [
-        f"{mute_dir}/0_gt_wavs/mute{srk}.wav|{mute_dir}/{feat_dir.replace(log_dir + '/', '')}/mute.npy|{mute_dir}/2a_f0/mute.wav.npy|{mute_dir}/2b-f0nsf/mute.wav.npy|0"
-    ] * 2
-    random.shuffle(lines)
+    lines = []
+    for n in names:
+        line = "|".join([
+            os.path.join(gt_dir, f"{n}.wav"),
+            os.path.join(feat_dir, f"{n}.npy"),
+            os.path.join(f0_dir, f"{n}.wav.npy"),
+            os.path.join(f0nsf_dir, f"{n}.wav.npy"),
+            "0"
+        ])
+        lines.append(line)
 
-    with open(os.path.join(log_dir, "filelist.txt"), "w") as filelist:
-        filelist.write("\n".join(lines))
+    # Mute entries (silence padding)
+    for _ in range(2):
+        line = "|".join([
+            os.path.join(mute_dir, "0_gt_wavs", f"mute{srk}.wav"),
+            os.path.join(mute_dir, f"3_feature{feat_dim}", "mute.npy"),
+            os.path.join(mute_dir, "2a_f0", "mute.wav.npy"),
+            os.path.join(mute_dir, "2b-f0nsf", "mute.wav.npy"),
+            "0"
+        ])
+        lines.append(line)
+
+    random.shuffle(lines)
+    with open(os.path.join(log_dir, "filelist.txt"), "w") as f:
+        f.write("\n".join(lines))
 
     _run_python(
         storage_root,

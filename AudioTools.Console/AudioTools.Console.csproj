@@ -15,4 +15,16 @@
 		<PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.8" />
 	</ItemGroup>
 
+	<!-- Copy infer/tools/configs from AudioTools library to this project's output -->
+	<Target Name="CopyPythonBundle" AfterTargets="PostBuildEvent">
+		<ItemGroup>
+			<_PyInfer Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\infer\**\*" />
+			<_PyTools Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\tools\**\*" />
+			<_PyConfig Include="$(MSBuildProjectDirectory)\..\AudioTools\Python\configs\**\*" />
+		</ItemGroup>
+		<Copy SourceFiles="@(_PyInfer)" DestinationFiles="@(_PyInfer -> '$(OutDir)Python\infer\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+		<Copy SourceFiles="@(_PyTools)" DestinationFiles="@(_PyTools -> '$(OutDir)Python\tools\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+		<Copy SourceFiles="@(_PyConfig)" DestinationFiles="@(_PyConfig -> '$(OutDir)Python\configs\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="false" />
+	</Target>
+
 </Project>

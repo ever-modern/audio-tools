@@ -60,28 +60,48 @@ public record TrainConfig(
         int SpkEmbedDim = 109
     );
 
+    private static readonly int[] V1ResblockKernels = [3, 7, 11];
+    private static readonly int[][] V1ResblockDilations = [[1, 3, 5], [1, 3, 5], [1, 3, 5]];
+
+    private static readonly int[] V2ResblockKernels = [3, 7, 11];
+    private static readonly int[][] V2ResblockDilations = [[1, 3, 5], [1, 3, 5], [1, 3, 5]];
+
+    private static readonly double[] DefaultBetas = [0.8, 0.99];
+
     public static TrainConfig DefaultV1(int sampleRate) =>
         sampleRate switch
         {
             32000 => new TrainConfig(
-                Train: new(SegmentSize: 10240),
+                Train: new(SegmentSize: 10240, Betas: DefaultBetas),
                 Data: new(SamplingRate: 32000, HopLength: 320, NMelChannels: 125),
-                Model: new(UpsampleRates: [10, 10, 2, 2], UpsampleKernelSizes: [16, 16, 4, 4])
+                Model: new(
+                    UpsampleRates: [10, 10, 2, 2],
+                    UpsampleKernelSizes: [16, 16, 4, 4],
+                    ResblockKernelSizes: V1ResblockKernels,
+                    ResblockDilationSizes: V1ResblockDilations
+                )
             ),
             48000 => new TrainConfig(
-                Train: new(SegmentSize: 15360),
+                Train: new(SegmentSize: 15360, Betas: DefaultBetas),
                 Data: new(SamplingRate: 48000, HopLength: 480, NMelChannels: 125),
                 Model: new(
                     UpsampleRates: [10, 10, 2, 2],
                     UpsampleKernelSizes: [16, 16, 4, 4],
                     GinChannels: 256,
-                    SpkEmbedDim: 109
+                    SpkEmbedDim: 109,
+                    ResblockKernelSizes: V1ResblockKernels,
+                    ResblockDilationSizes: V1ResblockDilations
                 )
             ),
             _ => new TrainConfig(
-                Train: new(SegmentSize: 12800),
+                Train: new(SegmentSize: 12800, Betas: DefaultBetas),
                 Data: new(SamplingRate: 40000, HopLength: 400, NMelChannels: 125),
-                Model: new(UpsampleRates: [10, 10, 2, 2], UpsampleKernelSizes: [16, 16, 4, 4])
+                Model: new(
+                    UpsampleRates: [10, 10, 2, 2],
+                    UpsampleKernelSizes: [16, 16, 4, 4],
+                    ResblockKernelSizes: V1ResblockKernels,
+                    ResblockDilationSizes: V1ResblockDilations
+                )
             ),
         };
 
@@ -89,25 +109,52 @@ public record TrainConfig(
         sampleRate switch
         {
             32000 => new TrainConfig(
-                Train: new(SegmentSize: 13824),
+                Train: new(SegmentSize: 13824, Betas: DefaultBetas),
                 Data: new(SamplingRate: 32000, HopLength: 320, NMelChannels: 128),
-                Model: new(UpsampleRates: [12, 10, 2, 2], UpsampleKernelSizes: [24, 20, 4, 4])
+                Model: new(
+                    UpsampleRates: [12, 10, 2, 2],
+                    UpsampleKernelSizes: [24, 20, 4, 4],
+                    ResblockKernelSizes: V2ResblockKernels,
+                    ResblockDilationSizes: V2ResblockDilations
+                )
             ),
             48000 => new TrainConfig(
-                Train: new(SegmentSize: 20736),
+                Train: new(SegmentSize: 20736, Betas: DefaultBetas),
                 Data: new(SamplingRate: 48000, HopLength: 480, NMelChannels: 128),
-                Model: new(UpsampleRates: [12, 10, 2, 2], UpsampleKernelSizes: [24, 20, 4, 4])
+                Model: new(
+                    UpsampleRates: [12, 10, 2, 2],
+                    UpsampleKernelSizes: [24, 20, 4, 4],
+                    ResblockKernelSizes: V2ResblockKernels,
+                    ResblockDilationSizes: V2ResblockDilations
+                )
             ),
             _ => new TrainConfig(
-                Train: new(SegmentSize: 17280),
+                Train: new(SegmentSize: 17280, Betas: DefaultBetas),
                 Data: new(SamplingRate: 40000, HopLength: 400, NMelChannels: 128),
-                Model: new(UpsampleRates: [12, 10, 2, 2], UpsampleKernelSizes: [24, 20, 4, 4])
+                Model: new(
+                    UpsampleRates: [12, 10, 2, 2],
+                    UpsampleKernelSizes: [24, 20, 4, 4],
+                    ResblockKernelSizes: V2ResblockKernels,
+                    ResblockDilationSizes: V2ResblockDilations
+                )
             ),
         };
 
-    public string ToJson() => JsonSerializer.Serialize(this, JsonContext.Default.TrainConfig);
+    private static readonly JsonSerializerOptions _jsonOpts = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        WriteIndented = false
+    };
 
-    public string ToJsonPretty() => JsonSerializer.Serialize(this, JsonContext.Default.TrainConfig);
+    private static readonly JsonSerializerOptions _prettyOpts = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        WriteIndented = true
+    };
+
+    public string ToJson() => JsonSerializer.Serialize(this, _jsonOpts);
+
+    public string ToJsonPretty() => JsonSerializer.Serialize(this, _prettyOpts);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
