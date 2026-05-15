@@ -10,9 +10,24 @@ using Microsoft.Extensions.Logging;
 
 namespace AudioTools;
 
-public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWorker> logger)
+public class AudioWorker
 {
-    private Configuration Config => Configuration.Current;
+    readonly Configuration _config;
+    private readonly IPythonEnvironment _pythonEnvironment;
+    private readonly ILogger<AudioWorker> _logger;
+
+    public AudioWorker(
+        IPythonEnvironment pythonEnvironment,
+        ILogger<AudioWorker> logger,
+        Configuration? configuration = null
+    )
+    {
+        _pythonEnvironment = pythonEnvironment;
+        _logger = logger;
+        _config = configuration ?? Configuration.Current;
+
+        PythonModulesFixer.FixPythonLibs();
+    }
 
     private static string ResolveOutputWavPath(string inputFilePath, string? outputFilePath)
     {
@@ -21,11 +36,14 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
         return Path.ChangeExtension(inputFilePath, ".wav");
     }
 
+
+
     /// <summary>Poll a Python module until completion, then check for errors.</summary>
     private static async IAsyncEnumerable<string> PollModule<T>(
         T module,
         ILogger logger,
-        [EnumeratorCancellation] CancellationToken ct)
+        [EnumeratorCancellation] CancellationToken ct
+    )
         where T : class
     {
         var isRunning = module.GetType().GetMethod("IsRunning");
@@ -35,9 +53,14 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
         while (true)
         {
             var running = (bool)(isRunning?.Invoke(module, null) ?? false);
-            if (!running) break;
+            if (!running)
+                break;
 
-            foreach (var line in (IEnumerable<string>)(drain?.Invoke(module, null) ?? Enumerable.Empty<string>()))
+            foreach (
+                var line in (IEnumerable<string>)(
+                    drain?.Invoke(module, null) ?? Enumerable.Empty<string>()
+                )
+            )
             {
                 logger.LogInformation(line);
                 yield return line;
@@ -46,7 +69,11 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
         }
 
         // Flush remaining
-        foreach (var line in (IEnumerable<string>)(drain?.Invoke(module, null) ?? Enumerable.Empty<string>()))
+        foreach (
+            var line in (IEnumerable<string>)(
+                drain?.Invoke(module, null) ?? Enumerable.Empty<string>()
+            )
+        )
         {
             logger.LogInformation(line);
             yield return line;
@@ -65,18 +92,18 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
         string ffmpegPath = "ffmpeg"
     )
     {
-        var module = pythonEnvironment.ConvertAudio();
+        var module = _pythonEnvironment.ConvertAudio();
 
         using var registration = cancellationToken.Register(module.Stop);
 
         module.Start(
             inputFilePath,
             outputFilePath,
-            sampleRate == default ? Config.SampleRate : sampleRate,
-            string.IsNullOrWhiteSpace(ffmpegPath) ? Config.FfmpegPath : ffmpegPath
+            sampleRate == default ? _config.SampleRate : sampleRate,
+            string.IsNullOrWhiteSpace(ffmpegPath) ? _config.FfmpegPath : ffmpegPath
         );
 
-        await foreach (var line in PollModule(module, logger, cancellationToken))
+        await foreach (var line in PollModule(module, _logger, cancellationToken))
             yield return line;
     }
 
@@ -87,7 +114,7 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
         [EnumeratorCancellation] CancellationToken cancellationToken
     )
     {
-        var module = pythonEnvironment.VoiceSeparator();
+        var module = _pythonEnvironment.VoiceSeparator();
 
         using var registration = cancellationToken.Register(module.Stop);
 
@@ -95,16 +122,16 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
             inputFilePath,
             outputVocalsFilePath ?? string.Empty,
             outputInstrumentalFilePath ?? string.Empty,
-            Config.VoiceSeparatorModel,
-            Config.StorageRoot
+            _config.VoiceSeparatorModel,
+            _config.StorageRoot
         );
 
-        await foreach (var line in PollModule(module, logger, cancellationToken))
+        await foreach (var line in PollModule(module, _logger, cancellationToken))
             yield return line;
     }
 
     public async IAsyncEnumerable<string> RunInferenceAsync(
-        string inputWav,        
+        string inputWav,
         string modelName,
         [EnumeratorCancellation] CancellationToken cancellationToken,
         string? outputWav = null,
@@ -114,14 +141,18 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
         string indexPath = ""
     )
     {
-        var module = pythonEnvironment.RvcInference();
+        var module = _pythonEnvironment.RvcInference();
 
         outputWav ??= Path.ChangeExtension(inputWav, $"_revoiced_by_{modelName}.wav");
 
         var resolvedOutputWav = ResolveOutputWavPath(inputWav, outputWav);
-        var resolvedModelName = string.IsNullOrWhiteSpace(modelName) ? Config.InferenceModel : modelName;
-        var resolvedF0Method = string.IsNullOrWhiteSpace(f0Method) ? Config.InferenceF0Method : f0Method;
-        var resolvedIndexPath = indexPath ?? Config.InferenceIndexPath;
+        var resolvedModelName = string.IsNullOrWhiteSpace(modelName)
+            ? _config.InferenceModel
+            : modelName;
+        var resolvedF0Method = string.IsNullOrWhiteSpace(f0Method)
+            ? _config.InferenceF0Method
+            : f0Method;
+        var resolvedIndexPath = indexPath ?? _config.InferenceIndexPath;
 
         using var registration = cancellationToken.Register(module.Stop);
 
@@ -133,10 +164,10 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
             resolvedF0Method,
             indexRate,
             resolvedIndexPath,
-            Config.StorageRoot
+            _config.StorageRoot
         );
 
-        await foreach (var line in PollModule(module, logger, cancellationToken))
+        await foreach (var line in PollModule(module, _logger, cancellationToken))
             yield return line;
     }
 
@@ -148,28 +179,28 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
     )
     {
         // Build config from C# objects — no file reads
-        var config = Config.TrainerVersion.Contains("v2", StringComparison.OrdinalIgnoreCase)
-            ? TrainConfig.DefaultV2(Config.SampleRate)
-            : TrainConfig.DefaultV1(Config.SampleRate);
+        var config = this._config.TrainerVersion.Contains("v2", StringComparison.OrdinalIgnoreCase)
+            ? TrainConfig.DefaultV2(this._config.SampleRate)
+            : TrainConfig.DefaultV1(this._config.SampleRate);
         var configJson = config.ToJsonPretty();
 
-        var module = pythonEnvironment.RvcTrainer();
+        var module = _pythonEnvironment.RvcTrainer();
 
         using var registration = cancellationToken.Register(module.Stop);
 
         module.Start(
             (IReadOnlyList<string>)wavFiles,
             experimentName,
-            Config.TrainerEpochs,
-            Config.SampleRate,
-            Config.TrainerVersion,
-            Config.StorageRoot,
-            Config.PythonExecutable,
+            this._config.TrainerEpochs,
+            this._config.SampleRate,
+            this._config.TrainerVersion,
+            this._config.StorageRoot,
+            this._config.PythonExecutable,
             configJson,
             outputPath ?? string.Empty
         );
 
-        await foreach (var line in PollModule(module, logger, cancellationToken))
+        await foreach (var line in PollModule(module, _logger, cancellationToken))
             yield return line;
     }
 
@@ -191,19 +222,21 @@ public class AudioWorker(IPythonEnvironment pythonEnvironment, ILogger<AudioWork
         /// <summary>Singleton-like config. Set once at startup from DI / env.</summary>
         public static Configuration Current { get; set; } = Default;
 
-        public static Configuration Default => new(
-            StorageRoot: Environment.GetEnvironmentVariable("RVC_STORAGE_ROOT") ?? @"C:\rvc",
-            FfmpegPath: Environment.GetEnvironmentVariable("FFMPEG_PATH") ?? "ffmpeg",
-            SampleRate: 40000,
-            VoiceSeparatorModel: "HP2_all_vocals",
-            InferenceModel: "Slava",
-            InferenceF0Key: 0,
-            InferenceF0Method: "harvest",
-            InferenceIndexRate: 0.66,
-            InferenceIndexPath: string.Empty,
-            TrainerEpochs: 100,
-            TrainerVersion: "v1",
-            PythonExecutable: Environment.GetEnvironmentVariable("PYTHON_EXECUTABLE") ?? "python"
-        );
+        public static Configuration Default =>
+            new(
+                StorageRoot: Environment.GetEnvironmentVariable("RVC_STORAGE_ROOT") ?? @"C:\rvc",
+                FfmpegPath: Environment.GetEnvironmentVariable("FFMPEG_PATH") ?? "ffmpeg",
+                SampleRate: 40000,
+                VoiceSeparatorModel: "HP2_all_vocals",
+                InferenceModel: "Slava",
+                InferenceF0Key: 0,
+                InferenceF0Method: "harvest",
+                InferenceIndexRate: 0.66,
+                InferenceIndexPath: string.Empty,
+                TrainerEpochs: 100,
+                TrainerVersion: "v1",
+                PythonExecutable: Environment.GetEnvironmentVariable("PYTHON_EXECUTABLE")
+                    ?? "python"
+            );
     }
 }

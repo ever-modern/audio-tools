@@ -10,5 +10,5 @@ torchcrepe
 faiss-cpu
 av
 ffmpeg-python
--e ../fairseq_fixed
+fairseq
 praat-parselmouth

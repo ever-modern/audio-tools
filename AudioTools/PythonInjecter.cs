@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.IO;
 using CSnakes.Runtime;
 using CSnakes.Runtime.Locators;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AudioTools;
 
 public static class PythonInjecter
-{
+{    
     public static IServiceCollection AddPythonModules(
         this IServiceCollection services,
         string pythonFilesRelativePath = "Python"
@@ -23,4 +24,5 @@ public static class PythonInjecter
 
         return services;
     }
+
 }
