@@ -13,7 +13,6 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from rvc_trainer import train_rvc
-from rvc_inference import run_inference
 import config
 
 
@@ -68,10 +67,6 @@ def main():
     )
 
     print("\nTraining result:", result)
-
-    # result = run_inference(input_wav=r"C:\Users\evermodern\Downloads\vocal_Наутилус Помпилиус - Скованные одной цепью.wav_10.wav", model_name='slava_full')
-
-    print('Inference done.')
 
 if __name__ == "__main__":
     main()
