@@ -27,6 +27,7 @@
     <Compile Include="config.py" />
     <Compile Include="configs\config.py" />
     <Compile Include="convert_audio.py" />
+	<Compile Include="silence_remover.py" />
     <Compile Include="run.py" />
     <Compile Include="rvc_inference.py" />
     <Compile Include="rvc_trainer.py" />

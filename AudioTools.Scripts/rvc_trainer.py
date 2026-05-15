@@ -8,6 +8,9 @@ import os
 import random
 import shutil
 import subprocess
+
+import faiss
+import numpy as np
 import torch
 
 import config
@@ -31,7 +34,7 @@ def _generate_mute_files(mute_dir: str, srk: str, feat_dim: int = 256) -> None:
         path = os.path.join(mute_dir, subdir, f"mute{ext}")
         if not os.path.isfile(path):
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            np.save(path, np.zeros((1, 256), dtype=np.float32))
+            np.save(path, np.zeros((1, feat_dim), dtype=np.float32))
 
 
 def _run_python(storage_root: str, python_exe: str, script: str, *args: str) -> None:
@@ -46,6 +49,44 @@ def _run_python(storage_root: str, python_exe: str, script: str, *args: str) -> 
     if result.returncode != 0:
         msg = result.stderr or result.stdout or "unknown error"
         raise RuntimeError(f"{script} failed (exit {result.returncode}): {msg}")
+
+
+def _build_index(log_dir: str, version: str, exp_name: str) -> str:
+    """
+    Build a FAISS index from extracted training features.
+    Saves {exp_name}.index alongside the .pth file.
+    Returns the path to the index file.
+    """
+    feat_dir_name = "3_feature768" if "v2" in version else "3_feature256"
+    feat_dir = os.path.join(log_dir, feat_dir_name)
+
+    if not os.path.isdir(feat_dir):
+        print(f"[index] feature dir not found: {feat_dir}, skipping index build")
+        return ""
+
+    npy_files = sorted(
+        [os.path.join(feat_dir, f) for f in os.listdir(feat_dir) if f.endswith(".npy")]
+    )
+    if not npy_files:
+        print(f"[index] no .npy files in {feat_dir}, skipping")
+        return ""
+
+    print(f"[index] building FAISS index from {len(npy_files)} feature files...")
+    big_npy = np.concatenate([np.load(f) for f in npy_files])
+    print(f"[index] feature array shape: {big_npy.shape}")
+
+    dim = big_npy.shape[1]
+    n_ivf = min(max(big_npy.shape[0] // 5, 1), 256)
+
+    index = faiss.index_factory(dim, f"IVF{n_ivf},Flat")
+    index = faiss.IndexIDMap(index)
+    index.train(big_npy)
+    index.add_with_ids(big_npy, np.arange(big_npy.shape[0]))
+
+    index_path = os.path.join(log_dir, f"{exp_name}.index")
+    faiss.write_index(index, index_path)
+    print(f"[index] saved to {index_path}")
+    return index_path
 
 
 def train_rvc(
@@ -201,6 +242,10 @@ def train_rvc(
     )
 
     result_pth = os.path.join(log_dir, f"{exp_name}.pth")
+
+    # ── Build FAISS index ──────────────────────────────────────────────
+    _build_index(log_dir, ver, exp_name)
+
     if output_path:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         shutil.copy2(result_pth, output_path)

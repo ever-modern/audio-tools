@@ -37,6 +37,8 @@ def run_inference(
     sys.path.insert(0, root)
     os.chdir(python_dir)
 
+    index_path = index_path or os.path.join(root, f"{model_name}.index")
+
     if output_wav is None:
         base, _ = os.path.splitext(os.path.basename(input_wav))
         output_wav = os.path.join(os.path.dirname(input_wav), f"{base}_revoiced_by_{model_name}.wav")

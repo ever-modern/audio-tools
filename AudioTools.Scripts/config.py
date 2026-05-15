@@ -118,6 +118,18 @@ def train_batch_size() -> int:
     return defaults("train_batch_size", 4)
 
 
+def silence_threshold() -> str:
+    return defaults("silence_threshold", "-50dB")
+
+
+def silence_min_duration() -> float:
+    return float(defaults("silence_min_duration", 0.1))
+
+
+def silence_padding() -> float:
+    return float(defaults("silence_padding", 0.0))
+
+
 # ── runtime flags ────────────────────────────────────────────────────────
 
 def runtime(key: str, fallback: Any = None) -> Any:

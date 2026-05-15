@@ -13,6 +13,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from rvc_trainer import train_rvc
+from rvc_inference import run_inference
+from silence_remover import remove_silence
 import config
 
 
@@ -37,7 +39,7 @@ def main():
     )
     args = parser.parse_args()
 
-    sample_dir = os.path.abspath(args.sample_dir)
+    sample_dir = os.path.abspath(r"C:\Users\evermodern\Documents\tacksad_samples_vocals_no_silence")
     wav_files = sorted(
         os.path.join(sample_dir, f)
         for f in os.listdir(sample_dir)
@@ -48,6 +50,9 @@ def main():
         print(f"No WAV files found in {sample_dir}")
         sys.exit(1)
 
+    for sample in wav_files:
+        remove_silence(sample)
+
     print(f"Found {len(wav_files)} WAV files in {sample_dir}")
     print(f"Experiment: {args.exp_name}")
     print(f"Storage root: {config.storage_root()}")
@@ -57,16 +62,19 @@ def main():
 
     python_exe = sys.executable
 
-    result = train_rvc(
-        wav_files,
-        args.exp_name,
-        epochs=args.epochs,
-        sample_rate=args.sample_rate,
-        version=args.version,
-        python_executable=python_exe,
-    )
+    # result = train_rvc(
+    #     wav_files,
+    #     "slava_new",
+    #     epochs=args.epochs,
+    #     sample_rate=args.sample_rate,
+    #     version=args.version,
+    #     python_executable=python_exe,
+    # )
 
-    print("\nTraining result:", result)
+    # print("\nTraining result:", result)
+
+    # run_inference(r"C:\Users\evermodern\Downloads\vocal_Наутилус Помпилиус - Скованные одной цепью.wav_10.wav", "slava_new")
+
 
 if __name__ == "__main__":
     main()
