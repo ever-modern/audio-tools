@@ -86,11 +86,29 @@ def train_rvc(
 
     log_dir = os.path.join(root, config.logs_dir(), exp_name)
 
+    os.makedirs(log_dir, exist_ok=True)
+
+    config_dst = os.path.join(log_dir, "config.json")
     if config_json:
-        config_dst = os.path.join(log_dir, "config.json")
-        os.makedirs(log_dir, exist_ok=True)
         with open(config_dst, "w") as f:
             f.write(config_json)
+    elif not os.path.isfile(config_dst):
+        # Auto-generate config from template based on version + sample rate
+        scripts_dir = os.path.dirname(os.path.abspath(__file__))
+        template = os.path.join(scripts_dir, "configs", ver, f"{sr // 1000}k.json")
+        if os.path.isfile(template):
+            with open(template) as f:
+                _cfg = json.load(f)
+            _cfg["train"]["batch_size"] = bs
+            _cfg["data"]["sampling_rate"] = sr
+            with open(config_dst, "w") as f:
+                json.dump(_cfg, f, indent=2)
+        else:
+            raise FileNotFoundError(
+                f"No config template at {template}. "
+                f"Provide --config-json or ensure configs/{ver}/{sr // 1000}k.json exists."
+            )
+    # else: existing config.json found, reuse it
 
     data_dir = os.path.dirname(wav_files[0]) if wav_files else ""
 

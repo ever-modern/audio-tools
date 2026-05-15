@@ -10,9 +10,9 @@ import config
 
 def run_inference(
     input_wav: str,
-    output_wav: str,
     model_name: str,
-    f0_key: int,
+    f0_key: int = 0,
+    output_wav: str | None = None,
     f0_method: str = "",
     index_rate: float = 0.0,
     index_path: str = "",
@@ -36,6 +36,10 @@ def run_inference(
     sys.path.insert(0, python_dir)
     sys.path.insert(0, root)
     os.chdir(python_dir)
+
+    if output_wav is None:
+        base, _ = os.path.splitext(os.path.basename(input_wav))
+        output_wav = os.path.join(os.path.dirname(input_wav), f"{base}_revoiced_by_{model_name}.wav")
 
     config.apply_env()
 
@@ -96,12 +100,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     run_inference(
-        args.input_wav,
-        args.output_wav,
-        args.model_name,
-        args.f0_key,
-        args.f0_method,
-        args.index_rate,
-        args.index_path,
-        args.storage_root,
+        input_wav=args.input_wav,
+        model_name=args.model_name,
+        f0_key=args.f0_key,
+        output_wav=args.output_wav,
+        f0_method=args.f0_method,
+        index_rate=args.index_rate,
+        index_path=args.index_path,
+        storage_root=args.storage_root,
     )
