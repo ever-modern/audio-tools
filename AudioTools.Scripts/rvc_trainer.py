@@ -43,7 +43,7 @@ def _run_python(storage_root: str, python_exe: str, script: str, *args: str) -> 
     cmd = [python_exe, script_path] + list(args)
     env = os.environ.copy()
     env["PYTHONPATH"] = python_dir
-    result = subprocess.run(cmd, cwd=storage_root, env=env, capture_output=True, text=True, timeout=3600)
+    result = subprocess.run(cmd, cwd=storage_root, env=env, capture_output=True, text=True, errors="replace", timeout=3600)
     if result.stdout:
         print(result.stdout.strip())
     if result.returncode != 0:
