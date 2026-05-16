@@ -38,12 +38,14 @@ def _generate_mute_files(mute_dir: str, srk: str, feat_dim: int = 256) -> None:
 
 
 def _run_python(storage_root: str, python_exe: str, script: str, *args: str) -> None:
+    print (f'storage_root at {storage_root}')
     python_dir = os.path.dirname(os.path.abspath(__file__))
     script_path = os.path.join(python_dir, script)
     cmd = [python_exe, script_path] + list(args)
+    print(repr(cmd))
     env = os.environ.copy()
     env["PYTHONPATH"] = python_dir
-    result = subprocess.run(cmd, cwd=storage_root, env=env, capture_output=True, text=True, errors="replace", timeout=3600)
+    result = subprocess.run(cmd, cwd=storage_root, env=env, capture_output=True, text=True, errors="replace", timeout=3600, encoding="utf-8")
     if result.stdout:
         print(result.stdout.strip())
     if result.returncode != 0:
@@ -155,7 +157,7 @@ def train_rvc(
 
     _run_python(
         root, py_exe,
-        "infer/modules/train/preprocess.py",
+        os.path.join("infer","modules","train","preprocess.py"),
         data_dir,
         str(sr),
         "4",
@@ -166,7 +168,7 @@ def train_rvc(
 
     _run_python(
         root, py_exe,
-        "infer/modules/train/extract/extract_f0_rmvpe.py",
+        os.path.join("infer","modules","train","extract","extract_f0_rmvpe.py"),
         "1", "0", "0",
         log_dir,
         "True",
@@ -175,7 +177,7 @@ def train_rvc(
     feat_device = config.resolve_device()
     _run_python(
         root, py_exe,
-        "infer/modules/train/extract_feature_print.py",
+        os.path.join("infer","modules","train","extract_feature_print.py"),
         feat_device,
         "1", "0", "0",
         log_dir,
@@ -227,7 +229,7 @@ def train_rvc(
 
     _run_python(
         root, py_exe,
-        "tools/launch_train.py",
+        os.path.join("tools","launch_train.py"),
         "-e", exp_name,
         "-sr", srk,
         "-f0", str(config.defaults("train_f0", 1)),

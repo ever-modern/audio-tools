@@ -32,6 +32,7 @@
     <Compile Include="rvc_inference.py" />
     <Compile Include="rvc_trainer.py" />
     <Compile Include="split_audio.py" />
+    <Compile Include="transliterate_filenames.py" />
     <Compile Include="voice_separator.py" />
     <Compile Include="configs\__init__.py" />
     <Compile Include="infer\__init__.py" />

@@ -16,6 +16,7 @@ from rvc_trainer import train_rvc
 from rvc_inference import run_inference
 from silence_remover import remove_silence
 from split_audio import split_audio_by_duration
+from transliterate_filenames import transliterate_filenames
 import config
 
 
@@ -46,6 +47,10 @@ def main():
         for f in os.listdir(sample_dir)
         if f.endswith(".wav")
     )
+    
+    # transliterate_filenames(sample_dir, )
+
+    # return 0
 
     if not wav_files:
         print(f"No WAV files found in {sample_dir}")
@@ -57,12 +62,12 @@ def main():
     # for file in wav_files:
     #     split_audio_by_duration(file, 6)    
 
-    # print(f"Found {len(wav_files)} WAV files in {sample_dir}")
-    # print(f"Experiment: {args.exp_name}")
-    # print(f"Storage root: {config.storage_root()}")
-    # print(f"Sample rate: {args.sample_rate}")
-    # print(f"Epochs: {args.epochs}")
-    # print(f"Version: {args.version}")
+    print(f"Found {len(wav_files)} WAV files in {sample_dir}")
+    print(f"Experiment: {args.exp_name}")
+    print(f"Storage root: {config.storage_root()}")
+    print(f"Sample rate: {args.sample_rate}")
+    print(f"Epochs: {args.epochs}")
+    print(f"Version: {args.version}")
 
     python_exe = sys.executable
 
