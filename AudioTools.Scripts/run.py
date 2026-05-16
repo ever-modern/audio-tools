@@ -71,18 +71,20 @@ def main():
 
     python_exe = sys.executable
 
-    result = train_rvc(
-        wav_files,
-        "slava_new_сhunks",
-        epochs=300,
-        sample_rate=args.sample_rate,
-        version=args.version,
-        python_executable=python_exe,
-    )
+    model_name = "meladze"
 
-    print("\nTraining result:", result)
+    # result = train_rvc(
+    #     wav_files,
+    #     model_name,
+    #     epochs=300,
+    #     sample_rate=args.sample_rate,
+    #     version=args.version,
+    #     python_executable=python_exe,
+    # )
 
-    # run_inference(r"C:\Users\evermodern\Downloads\vocal_Наутилус Помпилиус - Скованные одной цепью.wav_10.wav", "slava_new")
+    # print("\nTraining result:", result)
+
+    run_inference(r"C:\Users\evermodern\Downloads\vocal_Наутилус Помпилиус - Скованные одной цепью.wav_10.wav", model_name)
 
 
 if __name__ == "__main__":
